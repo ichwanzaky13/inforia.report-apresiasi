@@ -126,16 +126,37 @@
     return `${hari}, ${tgl} ${bln} ${thn} • ${jam} WIB`;
   }
 
-  function callServer(fnName, ...args) {
-    return new Promise((resolve, reject) => {
-      if (typeof google === 'undefined' || !google.script || !google.script.run) {
-        reject(new Error('Lingkungan Google Apps Script tidak ditemukan.'));
-        return;
-      }
-      google.script.run
-        .withSuccessHandler(resolve)
-        .withFailureHandler(reject)[fnName](...args);
+  // GANTI SATU BARIS INI dengan URL Web App (/exec) hasil deploy Code.gs Anda
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxC3BZA96r8w0SComWfBCHjye25weX_CefMAdOGWiPrKiub9hUjLLhvlyQF893oS7Rh7w/exec';
+
+  async function callServer(fnName, ...args) {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        // Wajib text/plain agar browser tidak memicu preflight OPTIONS CORS di GAS
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({ action: fnName, args: args }),
+      redirect: 'follow'
     });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: Gagal terhubung ke server INFORIA.`);
+    }
+
+    const rawText = await response.text();
+    let json;
+    try {
+      json = JSON.parse(rawText);
+    } catch (err) {
+      throw new Error('Respons server bukan JSON. Pastikan akses Web App GAS disetel ke "Anyone".');
+    }
+
+    if (!json.ok) {
+      throw new Error(json.error || 'Terjadi kesalahan pada server.');
+    }
+
+    return json.data;
   }
 
   function showLoading(text) {
@@ -4409,7 +4430,7 @@
       };
       img.src = ev.target.result;
     };
-    reader.readAsArrayBuffer(file);
+    reader.readAsDataURL(file);
   }
 
   function handleRemoveLogo() {
