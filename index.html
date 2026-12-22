@@ -1,36 +1,1431 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>INFORIA - Informatics Report and Appreciations</title>
   <link rel="icon" type="image/png" href="https://man1jember.sch.id/wp-content/uploads/2019/09/LOGO-MAN-new-1150x1152.png">
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-    }
-    iframe {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      height: 100dvh;
-      border: none;
-    }
-  </style>
+
+  <!-- Google Fonts: Plus Jakarta Sans dan JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- CDN: Chart.js dan SheetJS (XLSX) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Stylesheet GAS -->
+  <link rel="stylesheet" href="./stylesheet.css">
 </head>
 <body>
-  <iframe 
-    src="https://script.google.com/macros/s/AKfycbxC3BZA96r8w0SComWfBCHjye25weX_CefMAdOGWiPrKiub9hUjLLhvlyQF893oS7Rh7w/exec"
-    allow="fullscreen; camera; microphone; geolocation"
-    allowfullscreen>
-  </iframe>
+
+  <!-- ======================================================================
+       LOADING OVERLAY DAN TOAST NOTIFIKASI
+       ====================================================================== -->
+  <div id="loadingOverlay" class="loading-overlay hidden">
+    <div class="spinner"></div>
+    <div id="loadingText" class="mono" style="font-size: 13px;">Memuat data INFORIA...</div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ======================================================================
+       1. PORTAL PUBLIK 3D (BERANDA • REPORT • APRESIASI)
+       ====================================================================== -->
+  <div id="publicShell" class="public-shell portal-3d" data-active-dest="beranda">
+
+    <!-- Layer 3D Background Canvas, Aurora Morph, dan Scroll Warp Beam -->
+    <canvas id="p3dBgCanvas" class="p3d-bg-canvas" aria-hidden="true"></canvas>
+    <div class="p3d-aurora p3d-aurora-1" aria-hidden="true"></div>
+    <div class="p3d-aurora p3d-aurora-2" aria-hidden="true"></div>
+    <div id="p3dPointerGlow" class="p3d-pointer-glow" aria-hidden="true"></div>
+    <div id="p3dScrollBeam" class="p3d-scroll-beam" aria-hidden="true"></div>
+
+    <!-- Top Floating Glass Bar -->
+    <header class="p3d-topbar">
+      <div class="p3d-topbar-inner">
+        <button type="button" class="public-brand p3d-brand-btn" data-go="beranda" aria-label="Kembali ke Beranda">
+          <div id="pubLogoBox" class="brand-logo-box">IF</div>
+          <div class="brand-info" style="text-align: left;">
+            <h1>INFO<span>RIA</span></h1>
+            <p id="pubSchoolMeta">Informatics Report and Appreciations • Kelas 10 Informatika</p>
+          </div>
+        </button>
+
+        <!-- Morphing 3-Node Nav (Desktop) -->
+        <nav id="pubDestNav" class="p3d-dest-nav" aria-label="Navigasi Portal Publik">
+          <span id="pubNavIndicator" class="p3d-nav-indicator" aria-hidden="true"></span>
+          <button type="button" class="p3d-nav-btn active" data-dest="beranda">
+            <span class="mono p3d-nav-idx">01</span>
+            <span>Beranda</span>
+          </button>
+          <button type="button" class="p3d-nav-btn" data-dest="report">
+            <span class="mono p3d-nav-idx">02</span>
+            <span>Report</span>
+          </button>
+          <button type="button" class="p3d-nav-btn" data-dest="apresiasi">
+            <span class="mono p3d-nav-idx">03</span>
+            <span>Apresiasi</span>
+          </button>
+        </nav>
+
+        <!-- Kontrol Semester dan Tema -->
+        <div class="p3d-util-group">
+          <div class="semester-switch" aria-label="Pilih Semester">
+            <button type="button" class="sem-btn pub-sem-btn active" data-sem="1">Smt 1</button>
+            <button type="button" class="sem-btn pub-sem-btn" data-sem="2">Smt 2</button>
+          </div>
+          <button type="button" id="pubThemeBtn" class="icon-btn" title="Ganti Mode Gelap atau Terang" aria-label="Ganti Tema"></button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Viewport 3 Halaman dengan Transisi 3D Morph -->
+    <main class="p3d-stage">
+
+      <!-- ==================================================================
+           HALAMAN 1: BERANDA (TENTANG INFORIA, MOTIVASI, LINK LMS, DAN PETA)
+           ================================================================== -->
+      <section id="dest-beranda" class="p3d-dest is-active" data-dest-panel="beranda">
+        <div class="p3d-hero-grid">
+
+          <!-- Kolom Kiri: Open Editorial Typography dan Aksen Informatika -->
+          <div class="p3d-hero-copy">
+            <div class="p3d-meta-line">
+              <span class="p3d-live-badge">
+                <span class="p3d-pulse-dot"></span>
+                <span>Informatics Universe • Kelas 10</span>
+              </span>
+              <span id="pubClockWidget" class="p3d-clock mono" aria-label="Tanggal dan Jam">
+                <svg class="icon-svg" style="width: 13px; height: 13px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <span id="pubClockText">—</span>
+              </span>
+            </div>
+
+            <div class="p3d-hero-eyebrow mono">&lt;portal.informatika /&gt;</div>
+            <h2 id="pubHeroTitle" class="p3d-display-title">
+              INFO<span class="p3d-text-glow">RIA</span>
+            </h2>
+
+            <div class="p3d-typewriter-row">
+              <span class="mono text-accent">&gt;_</span>
+              <span id="p3dTypewriter" class="p3d-typewriter-text"></span>
+              <span class="p3d-caret" aria-hidden="true"></span>
+            </div>
+
+            <p id="pubHeroSubtitle" class="p3d-hero-lead">
+              Ruang digital transparan untuk memantau ketuntasan <strong>Misi dan Quiz</strong>, merayakan apresiasi terbaik, dan mengecek posisi peringkat paralel Informatika dalam satu ekosistem interaktif.
+            </p>
+
+            <div class="p3d-tag-row">
+              <span id="pubTeacherBadge" class="badge badge-success">Guru Mapel: -</span>
+              <span id="pubSemBadge" class="badge badge-info">Semester 1 (Materi 1 sampai 4)</span>
+            </div>
+
+            <!-- Aksen Animasi Informatika: Alur Komputasi dan Bit Biner Interaktif -->
+            <div class="p3d-info-pulse" aria-label="Animasi Alur Komputasi Informatika">
+              <div class="p3d-pipeline-row">
+                <div class="p3d-pipe-node">
+                  <span class="p3d-pipe-dot"></span>
+                  <span class="mono">INPUT</span>
+                </div>
+                <div class="p3d-pipe-wire" aria-hidden="true"><span class="p3d-pipe-packet"></span></div>
+                <div class="p3d-pipe-node node-process">
+                  <span class="p3d-pipe-dot"></span>
+                  <span class="mono">PROSES</span>
+                </div>
+                <div class="p3d-pipe-wire" aria-hidden="true"><span class="p3d-pipe-packet delay-2"></span></div>
+                <div class="p3d-pipe-node node-output">
+                  <span class="p3d-pipe-dot"></span>
+                  <span class="mono">OUTPUT</span>
+                </div>
+              </div>
+
+              <div class="p3d-binary-dock">
+                <span class="mono p3d-binary-label">BIT INTERAKTIF // KLIK UNTUK UBAH</span>
+                <div id="p3dBinaryRow" class="p3d-binary-bits" role="group" aria-label="Bit Biner Interaktif">
+                  <button type="button" class="p3d-bit is-one" data-bit="1">1</button>
+                  <button type="button" class="p3d-bit" data-bit="0">0</button>
+                  <button type="button" class="p3d-bit is-one" data-bit="1">1</button>
+                  <button type="button" class="p3d-bit" data-bit="0">0</button>
+                  <button type="button" class="p3d-bit is-one" data-bit="1">1</button>
+                  <button type="button" class="p3d-bit is-one" data-bit="1">1</button>
+                  <button type="button" class="p3d-bit" data-bit="0">0</button>
+                  <button type="button" class="p3d-bit is-one" data-bit="1">1</button>
+                </div>
+                <span id="p3dDecimalReadout" class="mono p3d-binary-dec">DEC: 173</span>
+              </div>
+            </div>
+
+            <!-- Strip Telemetri Melayang -->
+            <div class="p3d-telemetry-strip">
+              <div class="p3d-tele-item">
+                <span id="p3dStatSiswa" class="p3d-tele-num mono">–</span>
+                <span class="p3d-tele-lbl">Siswa Aktif</span>
+              </div>
+              <div class="p3d-tele-sep"></div>
+              <div class="p3d-tele-item">
+                <span id="p3dStatKelas" class="p3d-tele-num mono">–</span>
+                <span class="p3d-tele-lbl">Rombel Kelas</span>
+              </div>
+              <div class="p3d-tele-sep"></div>
+              <div class="p3d-tele-item">
+                <span id="p3dStatMateri" class="p3d-tele-num mono">4</span>
+                <span class="p3d-tele-lbl">Topik Materi</span>
+              </div>
+              <div class="p3d-tele-sep"></div>
+              <div class="p3d-tele-item">
+                <span id="p3dStatAward" class="p3d-tele-num mono">–</span>
+                <span class="p3d-tele-lbl">Apresiasi Tayang</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kolom Kanan: Motivasi + Lampu Belajar, Portal LMS, dan Peta Jelajah -->
+          <div class="p3d-hero-visual">
+
+            <!-- Kutipan Tokoh Dunia dengan Lampu Belajar (Pintu Admin) -->
+            <div id="pubQuoteStage" class="p3d-quote-orbit p3d-tilt">
+              <div class="quote-light-cone" aria-hidden="true"></div>
+
+              <div id="pubQuoteContent" class="quote-content-col">
+                <div class="quote-header-row">
+                  <span style="display: inline-flex; align-items: center; gap: 6px;">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+                    <span>Informatics Insight</span>
+                  </span>
+                  <button type="button" id="btnNextQuote" class="quote-refresh-btn" title="Kutipan Berikutnya" aria-label="Kutipan Berikutnya">
+                    <svg class="icon-svg" style="width: 13px; height: 13px;" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                  </button>
+                </div>
+
+                <span id="pubQuoteText" class="p3d-sr-only">"We can only see a short distance ahead, but we can see plenty there that needs to be done."</span>
+                <p id="p3dQuoteDisplay" class="p3d-quote-text"></p>
+                <div id="pubQuoteAuthor" class="quote-author-line">— Alan Turing, Pelopor Ilmu Komputer dan AI</div>
+              </div>
+
+              <button type="button" id="lampTriggerBtn" class="quote-lamp-btn" title="Lampu Belajar" aria-label="Lampu Belajar">
+                <svg class="quote-lamp-svg" viewBox="0 0 110 136" xmlns="http://www.w3.org/2000/svg">
+                  <path class="ql-arm" d="M 80 124 L 94 72 L 56 26 L 47 32"></path>
+                  <circle class="ql-joint" cx="94" cy="72" r="2.6"></circle>
+                  <circle class="ql-joint" cx="56" cy="26" r="2.4"></circle>
+                  <path class="ql-base" d="M 62 128 L 98 128 M 68 128 C 68 121, 92 121, 92 128 Z"></path>
+                  <g class="ql-chain-group">
+                    <line class="ql-chain-line" x1="46" y1="45" x2="46" y2="74"></line>
+                    <circle class="ql-chain-bead" cx="46" cy="77" r="3"></circle>
+                  </g>
+                  <g transform="translate(42, 36) rotate(32)">
+                    <ellipse class="ql-bulb" cx="0" cy="8.5" rx="7.5" ry="2.6"></ellipse>
+                    <path class="ql-shade" d="M -5 -9 L 5 -9 L 17 8 Q 0 11 -17 8 Z"></path>
+                  </g>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Portal Redirect Menarik ke LMS MAN 1 Jember -->
+            <a id="pubLmsLinkBtn" href="https://lms.man1jember.sch.id/" target="_blank" rel="noopener noreferrer" class="p3d-lms-portal p3d-tilt">
+              <div class="p3d-lms-left">
+                <div class="p3d-lms-icon">
+                  <svg class="icon-svg" style="width: 24px; height: 24px;" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
+                </div>
+                <div>
+                  <div class="p3d-lms-kicker mono">E-Learning Resmi • lms.man1jember.sch.id</div>
+                  <div class="p3d-lms-title">Masuk Portal LMS MAN 1 Jember</div>
+                  <div class="p3d-lms-sub">Akses modul, kumpulkan tugas <strong>Misi</strong>, dan kerjakan <strong>Quiz</strong> online.</div>
+                </div>
+              </div>
+              <span class="p3d-lms-launch" aria-hidden="true">
+                <svg class="icon-svg" viewBox="0 0 24 24"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+              </span>
+            </a>
+
+            <!-- Peta Navigasi Portal (Menunjukkan Lokasi Saat Ini dan Jalur Tujuan) -->
+            <div class="p3d-route-map" aria-label="Peta Navigasi Portal INFORIA">
+              <div class="p3d-route-head">
+                <span class="p3d-route-title mono">
+                  <svg class="icon-svg" style="width: 14px; height: 14px;" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+                  <span>PETA NAVIGASI PORTAL</span>
+                </span>
+              </div>
+
+              <div class="p3d-route-nodes">
+                <!-- Titik 1: Lokasi Saat Ini -->
+                <div class="p3d-route-node is-current" aria-current="page">
+                  <div class="p3d-node-pin">
+                    <span class="p3d-pin-ring"></span>
+                    <span class="p3d-pin-core mono">01</span>
+                  </div>
+                  <div class="p3d-node-info">
+                    <span class="p3d-node-tag mono">DI SINI</span>
+                    <strong>Beranda</strong>
+                    <small>Profil dan LMS</small>
+                  </div>
+                </div>
+
+                <div class="p3d-route-line" aria-hidden="true"><span class="p3d-route-signal"></span></div>
+
+                <!-- Titik 2: Tujuan ke Report -->
+                <button type="button" class="p3d-route-node is-target node-cyan" data-go="report">
+                  <div class="p3d-node-pin">
+                    <span class="p3d-pin-core mono">02</span>
+                  </div>
+                  <div class="p3d-node-info">
+                    <span class="p3d-node-tag mono">TUJUAN 2</span>
+                    <strong>Report</strong>
+                    <small>Progres dan Tugas</small>
+                  </div>
+                </button>
+
+                <div class="p3d-route-line" aria-hidden="true"><span class="p3d-route-signal delay-2"></span></div>
+
+                <!-- Titik 3: Tujuan ke Apresiasi -->
+                <button type="button" class="p3d-route-node is-target node-amber" data-go="apresiasi">
+                  <div class="p3d-node-pin">
+                    <span class="p3d-pin-core mono">03</span>
+                  </div>
+                  <div class="p3d-node-info">
+                    <span class="p3d-node-tag mono">TUJUAN 3</span>
+                    <strong>Apresiasi</strong>
+                    <small>Podium dan Peringkat</small>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           HALAMAN 2: REPORT PROGRES DAN KETERANGAN TUGAS SISWA
+           ================================================================== -->
+      <section id="dest-report" class="p3d-dest" data-dest-panel="report">
+        <div class="p3d-dest-head">
+          <div>
+            <div class="p3d-hero-eyebrow mono">// TELEMETRI DAN PROGRES</div>
+            <h2 class="p3d-section-title">Report Progres dan Keterangan Tugas</h2>
+            <p class="p3d-section-sub">Simak detail tiap Misi dan Quiz, lalu pilih kelasmu untuk memantau status ketuntasan</p>
+            <p class="p3d-section-sub">(<strong class="text-accent">1</strong> tuntas, <strong class="text-danger">0</strong> belum selesai).</p>
+          </div>
+
+          <!-- Peta Rute Minimalis (Sekonsep dengan Beranda) -->
+          <nav class="p3d-mini-map" aria-label="Peta Rute Halaman Report">
+            <button type="button" class="p3d-mm-node" data-go="beranda">
+              <span class="p3d-mm-dot"></span>
+              <span>Beranda</span>
+            </button>
+            <span class="p3d-mm-link" aria-hidden="true"></span>
+            <span class="p3d-mm-node is-current" aria-current="page">
+              <span class="p3d-mm-dot"></span>
+              <span>Report</span>
+            </span>
+            <span class="p3d-mm-link" aria-hidden="true"></span>
+            <button type="button" class="p3d-mm-node node-amber" data-go="apresiasi">
+              <span class="p3d-mm-dot"></span>
+              <span>Apresiasi</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Jalur Timeline Keterangan Misi dan Quiz -->
+        <div class="p3d-open-block p3d-reveal">
+          <div class="p3d-block-bar">
+            <div class="p3d-block-title-wrap">
+              <svg class="icon-svg text-accent" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+              <h3>Peta Tugas Misi dan Quiz</h3>
+            </div>
+            <span id="pubTaskSemBadge" class="badge badge-info">Semester 1</span>
+          </div>
+          <div id="pubTaskGuideGrid" class="p3d-mission-track"></div>
+        </div>
+
+        <!-- Konsol Matriks Progres Siswa per Kelas -->
+        <div class="p3d-glass-console p3d-reveal">
+          <div class="p3d-console-head">
+            <div class="p3d-block-title-wrap">
+              <span class="p3d-console-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <div>
+                <h3>Matriks Progres Siswa per Kelas</h3>
+                <p class="p3d-console-sub">Filter kelas atau cari NIS atau nama siswa untuk memeriksa status penyelesaian secara cepat.</p>
+              </div>
+            </div>
+            <div class="toolbar-group">
+              <select id="pubClassSelect" class="form-control p3d-input" style="width: auto; min-width: 175px;">
+                <option value="">-- Pilih Kelas --</option>
+              </select>
+              <input type="text" id="pubSearchInput" class="form-control p3d-input" placeholder="Cari NIS atau nama siswa..." style="width: 225px;">
+            </div>
+          </div>
+
+          <div class="table-responsive p3d-table-wrap">
+            <table class="spreadsheet-table p3d-matrix-table">
+              <thead id="pubReportHead"></thead>
+              <tbody id="pubReportBody">
+                <tr>
+                  <td colspan="11" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                    Silakan pilih kelas terlebih dahulu untuk menampilkan tabel progres Misi dan Quiz.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           HALAMAN 3: APRESIASI, TOP 10 PODIUM, DAN CEK PERINGKAT SAYA
+           ================================================================== -->
+      <section id="dest-apresiasi" class="p3d-dest" data-dest-panel="apresiasi">
+        <div class="p3d-dest-head">
+          <div>
+            <div class="p3d-hero-eyebrow mono">// HALL OF APPRECIATION</div>
+            <h2 class="p3d-section-title">Apresiasi dan Cek Peringkat Saya</h2>
+            <p class="p3d-section-sub">Cek posisi paralelmu secara privat, lalu lihat deretan siswa terbaik dan penerima penghargaan Informatika.</p>
+          </div>
+
+          <!-- Peta Rute Minimalis (Sekonsep dengan Beranda) -->
+          <nav class="p3d-mini-map" aria-label="Peta Rute Halaman Apresiasi">
+            <button type="button" class="p3d-mm-node" data-go="beranda">
+              <span class="p3d-mm-dot"></span>
+              <span>Beranda</span>
+            </button>
+            <span class="p3d-mm-link" aria-hidden="true"></span>
+            <button type="button" class="p3d-mm-node node-cyan" data-go="report">
+              <span class="p3d-mm-dot"></span>
+              <span>Report</span>
+            </button>
+            <span class="p3d-mm-link" aria-hidden="true"></span>
+            <span class="p3d-mm-node is-current node-amber" aria-current="page">
+              <span class="p3d-mm-dot"></span>
+              <span>Apresiasi</span>
+            </span>
+          </nav>
+        </div>
+
+        <!-- Spotlight Command Bar: Cari Peringkat Saya -->
+        <div class="p3d-spotlight-search p3d-reveal">
+          <div class="p3d-spotlight-top">
+            <div>
+              <div class="mono p3d-mini-kicker">RADAR PERINGKAT PARALEL // PRIVASI AMAN</div>
+              <h3>Cari Peringkat Saya</h3>
+            </div>
+            <span id="pubMyRankSemBadge" class="badge badge-info">Semester 1</span>
+          </div>
+
+          <form id="pubMyRankForm" class="my-rank-form p3d-search-bar">
+            <div class="my-rank-input-wrap">
+              <svg class="icon-svg my-rank-input-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="text" id="pubMyRankInput" class="form-control my-rank-input p3d-spotlight-input" placeholder="Ketik NIS (paling akurat) atau nama lengkapmu..." autocomplete="off">
+            </div>
+            <button type="submit" id="btnCheckMyRank" class="p3d-btn-primary">
+              <span>Cek Peringkat</span>
+            </button>
+            <button type="button" id="btnResetMyRank" class="p3d-btn-ghost hidden" title="Bersihkan Pencarian">
+              <span>Reset</span>
+            </button>
+          </form>
+
+          <div id="pubMyRankResult" class="my-rank-result">
+            <div class="my-rank-placeholder">
+              Hasil pencarian hanya menampilkan <strong>posisi peringkat paralel</strong> satu angkatan pada semester aktif—angka nilai tetap bersifat privat.
+            </div>
+          </div>
+        </div>
+
+        <!-- Podium Top 10 dan Papan Apresiasi -->
+        <div class="p3d-fame-layout">
+          <div class="p3d-open-block p3d-reveal">
+            <div class="p3d-block-bar">
+              <div class="p3d-block-title-wrap">
+                <svg class="icon-svg text-accent" viewBox="0 0 24 24"><path d="M18 20V10"></path><path d="M12 20V4"></path><path d="M6 20v-6"></path></svg>
+                <h3>Top 10 Peringkat Paralel</h3>
+              </div>
+              <span class="badge badge-success">Podium Angkatan</span>
+            </div>
+            <div id="pubTop10List" class="p3d-podium-grid">
+              <div class="text-muted" style="grid-column: 1 / -1; text-align: center; padding: 28px;">
+                Memuat data peringkat paralel...
+              </div>
+            </div>
+          </div>
+
+          <div class="p3d-open-block p3d-reveal">
+            <div class="p3d-block-bar">
+              <div class="p3d-block-title-wrap">
+                <svg class="icon-svg" style="color: var(--warning);" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"></path></svg>
+                <h3>Papan Apresiasi dan Gelar</h3>
+              </div>
+              <span id="pubAwardCountBadge" class="badge badge-warning">0 Apresiasi</span>
+            </div>
+            <div id="pubAwardsStack" class="p3d-awards-flow">
+              <div class="text-muted" style="text-align: center; padding: 28px;">
+                Belum ada apresiasi yang ditayangkan.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Floating Dock Khusus HP -->
+    <nav class="p3d-mobile-dock" aria-label="Navigasi Cepat HP">
+      <button type="button" class="p3d-nav-btn active" data-dest="beranda">
+        <span class="mono p3d-nav-idx">01</span>
+        <span>Beranda</span>
+      </button>
+      <button type="button" class="p3d-nav-btn" data-dest="report">
+        <span class="mono p3d-nav-idx">02</span>
+        <span>Report</span>
+      </button>
+      <button type="button" class="p3d-nav-btn" data-dest="apresiasi">
+        <span class="mono p3d-nav-idx">03</span>
+        <span>Apresiasi</span>
+      </button>
+    </nav>
+
+    <footer class="public-footer p3d-footer">
+      <span id="pubFooterText">INFORIA: Informatics Report and Appreciations</span>
+    </footer>
+  </div>
+
+  <!-- ======================================================================
+       2. PANEL ADMIN / GURU (8 MENU LENGKAP)
+       ====================================================================== -->
+  <div id="adminShell" class="admin-shell hidden">
+
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <aside id="adminSidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div id="adminLogoBox" class="brand-logo-box" style="width: 36px; height: 36px; font-size: 14px;">IF</div>
+        <div style="min-width: 0;">
+          <div style="font-size: 15px; font-weight: 800; line-height: 1.2;">INFORIA <span class="text-accent">Admin</span></div>
+          <div id="adminSchoolSub" class="text-secondary" style="font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Panel Guru Mapel</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Menu Admin">
+        <div class="nav-group-label">Utama</div>
+        <button type="button" class="nav-item active" data-view="dashboard">
+          <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-view="murid">
+          <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          <span>Data Murid</span>
+        </button>
+        <button type="button" class="nav-item" data-view="team">
+          <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1"></circle><circle cx="15.5" cy="8.5" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="8.5" cy="15.5" r="1"></circle><circle cx="15.5" cy="15.5" r="1"></circle></svg>
+          <span>Random Team</span>
+        </button>
+
+        <div class="nav-group-label">Penilaian dan Peringkat</div>
+        <button type="button" class="nav-item" data-view="nilai">
+          <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.375-9.375z"></path></svg>
+          <span>Input Nilai</span>
+        </button>
+        <button type="button" class="nav-item" data-view="ranking">
+          <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24"><path d="M18 20V10"></path><path d="M12 20V4"></path><path d="M6 20v-6"></path></svg>
+          <span>Ranking</span>
+        </button>
+        <button type="button" class="nav-item" data-view="konversi">
+          <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+          <span>Konversi dan Katrol</span>
+        </button>
+
+        <div class="nav-group-label">Apresiasi dan Identitas</div>
+        <button type="button" class="nav-item" data-view="apresiasi">
+          <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"></path></svg>
+          <span>Manajemen Apresiasi</span>
+        </button>
+        <button type="button" class="nav-item" data-view="profil">
+          <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <span>Edit Profil</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" id="btnBackToPublic" class="btn btn-secondary btn-block">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+          <span>Lihat Portal Publik</span>
+        </button>
+        <button type="button" id="btnAdminLogout" class="btn btn-danger btn-block">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          <span>Keluar Panel Admin</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <!-- Topbar Admin (Responsif di HP) -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Buka Menu">
+            <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+          <div class="topbar-greeting-wrap">
+            <div id="adminGreeting" class="greeting-title">Selamat Pagi, Guru Informatika</div>
+            <div id="adminClock" class="greeting-clock">Memuat tanggal dan waktu...</div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="semester-switch" aria-label="Filter Semester Admin">
+            <button type="button" class="sem-btn admin-sem-btn active" data-sem="1">Semester 1</button>
+            <button type="button" class="sem-btn admin-sem-btn" data-sem="2">Semester 2</button>
+          </div>
+          <button type="button" id="adminThemeBtn" class="icon-btn" title="Ganti Mode Gelap atau Terang" aria-label="Ganti Tema"></button>
+        </div>
+      </header>
+
+      <!-- Konten 8 Menu Admin -->
+      <main class="content-area">
+
+        <!-- ================================================================
+             MENU 1: DASHBOARD (FILTER PER KELAS + TOP 5 RANK KELAS)
+             ================================================================ -->
+        <section id="view-dashboard" class="view-section">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Dashboard Informatika</h1>
+              <p id="dashSemInfo" class="page-desc">Ringkasan ketuntasan kelas, performa materi, dan siswa terbaik Semester 1.</p>
+            </div>
+            <div class="toolbar-group">
+              <div class="dash-filter-pill">
+                <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                <select id="dashKelasFilter" class="form-control form-control-sm" style="width: auto; min-width: 175px;">
+                  <option value="ALL">Semua Kelas (Paralel)</option>
+                </select>
+              </div>
+              <button type="button" id="btnRefreshAdmin" class="btn btn-secondary">
+                <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                <span>Sinkronkan Data</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid-4">
+            <div class="card stat-card card-tint-emerald">
+              <div class="stat-card-top">
+                <div class="stat-label">Jumlah Kelas</div>
+                <span class="card-icon-badge">
+                  <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                </span>
+              </div>
+              <div id="statJumlahKelas" class="stat-value">0</div>
+              <div id="statKelasSub" class="stat-sub">Rombongan belajar aktif</div>
+            </div>
+
+            <div class="card stat-card card-tint-info">
+              <div class="stat-card-top">
+                <div class="stat-label">Jumlah Siswa</div>
+                <span class="card-icon-badge icon-info">
+                  <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                </span>
+              </div>
+              <div id="statJumlahSiswa" class="stat-value">0</div>
+              <div id="statGenderRatio" class="stat-sub">L: 0 • P: 0</div>
+            </div>
+
+            <div class="card stat-card card-tint-warning">
+              <div class="stat-card-top">
+                <div class="stat-label">Ketuntasan</div>
+                <span class="card-icon-badge icon-warning">
+                  <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                </span>
+              </div>
+              <div id="statKetuntasanTotal" class="stat-value">0%</div>
+              <div id="statKetuntasanSub" class="stat-sub">Siswa memenuhi KKM rata-rata</div>
+            </div>
+
+            <div class="card stat-card card-tint-purple">
+              <div class="stat-card-top">
+                <div class="stat-label">Apresiasi Tayang</div>
+                <span class="card-icon-badge icon-purple">
+                  <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"></path></svg>
+                </span>
+              </div>
+              <div id="statApresiasiAktif" class="stat-value">0</div>
+              <div class="stat-sub">Tampil di Portal Publik</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card card-tint-emerald">
+              <div class="card-header">
+                <div class="card-title-wrap">
+                  <span class="card-icon-badge">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                  </span>
+                  <h3 class="card-title">Persentase Ketuntasan per Kelas (%)</h3>
+                </div>
+                <span id="badgeChartKelas" class="badge badge-success">Semua Kelas</span>
+              </div>
+              <div style="height: 270px; position: relative;">
+                <canvas id="chartKetuntasanKelas"></canvas>
+              </div>
+            </div>
+
+            <div class="card card-tint-info">
+              <div class="card-header">
+                <div class="card-title-wrap">
+                  <span class="card-icon-badge icon-info">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>
+                  </span>
+                  <h3 class="card-title">Distribusi Ketuntasan</h3>
+                </div>
+                <span id="badgeChartDistribusi" class="badge badge-info">Semua Kelas</span>
+              </div>
+              <div style="height: 270px; position: relative;">
+                <canvas id="chartDistribusiKetuntasan"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card card-tint-warning">
+              <div class="card-header">
+                <div class="card-title-wrap">
+                  <span class="card-icon-badge icon-warning">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                  </span>
+                  <h3 class="card-title">Persentase Ketuntasan per Materi (%)</h3>
+                </div>
+                <span id="badgeChartMateri" class="badge badge-warning">Semua Kelas</span>
+              </div>
+              <div style="height: 270px; position: relative;">
+                <canvas id="chartKetuntasanMateri"></canvas>
+              </div>
+            </div>
+
+            <div class="card card-tint-purple">
+              <div class="card-header">
+                <div class="card-title-wrap">
+                  <span class="card-icon-badge icon-purple">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10"></path><line x1="2" y1="12" x2="22" y2="12"></line></svg>
+                  </span>
+                  <h3 class="card-title">Proporsi Kategori Nilai Akhir</h3>
+                </div>
+                <span id="badgeChartPredikat" class="badge badge-purple">Semua Kelas</span>
+              </div>
+              <div style="height: 270px; position: relative;">
+                <canvas id="chartDistribusiPredikat"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top 5 Rank Kelas (Paralel / per Materi) -->
+          <div class="card card-tint-warning" style="margin-bottom: 22px;">
+            <div class="card-header">
+              <div class="card-title-wrap">
+                <span class="card-icon-badge icon-warning">
+                  <svg class="icon-svg" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"></path></svg>
+                </span>
+                <div>
+                  <h3 class="card-title">Top 5 Peringkat Kelas Terbaik</h3>
+                  <p id="dashTop5KelasSub" class="page-desc">Peringkat kelas berdasarkan rata-rata nilai akhir paralel.</p>
+                </div>
+              </div>
+              <select id="dashTop5KelasMode" class="form-control form-control-sm" style="width: auto; min-width: 215px;">
+                <option value="paralel">Paralel (Rata-rata Nilai Akhir)</option>
+              </select>
+            </div>
+            <div id="dashTop5KelasGrid" class="top5-kelas-grid"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card card-tint-emerald">
+              <div class="card-header">
+                <div class="card-title-wrap">
+                  <span class="card-icon-badge">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                  </span>
+                  <h3 id="dashTop5ParalelTitle" class="card-title">Top 5 Murid Terbaik (Paralel)</h3>
+                </div>
+                <span id="badgeTop5Paralel" class="badge badge-success">Nilai Akhir</span>
+              </div>
+              <ul id="dashTop5Paralel" class="mini-rank-list"></ul>
+            </div>
+
+            <div class="card card-tint-info">
+              <div class="card-header">
+                <div class="card-title-wrap">
+                  <span class="card-icon-badge icon-info">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+                  </span>
+                  <h3 class="card-title">Top 5 di Masing-Masing Materi</h3>
+                </div>
+                <select id="dashMateriSelect" class="form-control form-control-sm" style="width: auto; min-width: 190px;"></select>
+              </div>
+              <ul id="dashTop5Materi" class="mini-rank-list"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MENU 2: DATA MURID
+             ================================================================ -->
+        <section id="view-murid" class="view-section hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Data Murid</h1>
+              <p class="page-desc">Kelola biodata siswa kelas 10 Informatika secara satuan maupun unggah massal Excel.</p>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" id="btnDownloadTemplateExcel" class="btn btn-secondary">
+                <svg class="icon-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 18 15 15"></polyline></svg>
+                <span>Unduh Template Excel</span>
+              </button>
+              <button type="button" id="btnOpenImportModal" class="btn btn-secondary">
+                <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                <span>Upload Excel</span>
+              </button>
+              <button type="button" id="btnOpenAddMurid" class="btn btn-primary">
+                <svg class="icon-svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>Tambah Murid</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <input type="text" id="muridSearchInput" class="form-control" placeholder="Cari NISN, NIS, atau nama..." style="width: 240px;">
+                <select id="muridKelasFilter" class="form-control" style="width: auto; min-width: 150px;">
+                  <option value="ALL">Semua Kelas</option>
+                </select>
+              </div>
+              <div class="toolbar-group">
+                <label class="text-secondary" style="font-size: 12.5px;" for="muridPageSize">Tampilkan:</label>
+                <select id="muridPageSize" class="form-control form-control-sm" style="width: auto;">
+                  <option value="20">20</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                  <option value="ALL">Semua</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="sortable" data-table="murid" data-sort="id">ID ↕</th>
+                    <th class="sortable" data-table="murid" data-sort="nisn">NISN ↕</th>
+                    <th class="sortable" data-table="murid" data-sort="nis">NIS ↕</th>
+                    <th class="sortable" data-table="murid" data-sort="nama">Nama Lengkap ↕</th>
+                    <th class="sortable" data-table="murid" data-sort="jenis_kelamin">JK ↕</th>
+                    <th class="sortable" data-table="murid" data-sort="kelas">Kelas ↕</th>
+                    <th style="text-align: right;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="muridTableBody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <div id="muridPageInfo">Menampilkan 0 data</div>
+              <div class="pagination-controls">
+                <button type="button" id="btnMuridPrev" class="btn btn-secondary btn-sm">Sebelumnya</button>
+                <button type="button" id="btnMuridNext" class="btn btn-secondary btn-sm">Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MENU 3: RANDOM TEAM
+             ================================================================ -->
+        <section id="view-team" class="view-section hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Random Team Generator</h1>
+              <p class="page-desc">Pilih kelas untuk meninjau peserta, kecualikan siswa yang tidak hadir, lalu acak kelompok secara adil.</p>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom: 18px;">
+            <div class="toolbar" style="margin-bottom: 0;">
+              <div class="toolbar-group">
+                <select id="teamKelasSelect" class="form-control" style="width: auto; min-width: 160px;">
+                  <option value="">-- Pilih Kelas --</option>
+                </select>
+                <select id="teamSplitMode" class="form-control" style="width: auto;">
+                  <option value="by_teams">Berdasarkan Jumlah Tim</option>
+                  <option value="by_members">Berdasarkan Anggota per Tim</option>
+                </select>
+                <input type="number" id="teamCountValue" class="form-control" value="4" min="1" max="30" style="width: 90px;" title="Jumlah Tim atau Anggota">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="teamBalanceGender" checked>
+                  <span>Bagi Jenis Kelamin Adil</span>
+                </label>
+              </div>
+              <button type="button" id="btnGenerateTeam" class="btn btn-primary">
+                <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+                <span>Acak Kelompok</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="teamRosterCard" class="card hidden" style="margin-bottom: 20px;">
+            <div class="card-header">
+              <div>
+                <h3 id="teamRosterTitle" class="card-title">Daftar Peserta Random Team</h3>
+                <p class="page-desc">Klik ikon silang untuk mengeluarkan siswa yang tidak masuk dari pengacakan ini saja (data murid tetap aman).</p>
+              </div>
+              <div class="toolbar-group">
+                <input type="text" id="teamRosterSearch" class="form-control form-control-sm" placeholder="Filter nama siswa..." style="width: 185px;">
+                <span id="teamRosterCountBadge" class="badge badge-success">0 Aktif</span>
+                <button type="button" id="btnResetTeamRoster" class="btn btn-secondary btn-sm hidden">
+                  <svg class="icon-svg" style="width: 14px; height: 14px;" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                  <span>Kembalikan Semua</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="teamRosterGrid" class="roster-grid"></div>
+
+            <div id="teamExcludedTray" class="roster-excluded-tray hidden">
+              <div class="text-secondary" style="font-size: 12px; font-weight: 600;">
+                Dikecualikan sementara (<span id="teamExcludedCount">0</span>) — klik nama untuk mengembalikan ke daftar acak:
+              </div>
+              <div id="teamExcludedList" class="roster-excluded-list"></div>
+            </div>
+          </div>
+
+          <div id="teamResultGrid" class="team-grid">
+            <div class="card text-muted" style="grid-column: 1 / -1; text-align: center; padding: 32px;">
+              Pilih kelas terlebih dahulu untuk menampilkan daftar siswa, lalu klik <strong>Acak Kelompok</strong>.
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MENU 4: INPUT NILAI SPREADSHEET (+ IMPORT EXCEL BERBASIS NIS)
+             ================================================================ -->
+        <section id="view-nilai" class="view-section hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Input Nilai Spreadsheet</h1>
+              <p class="page-desc">Bobot materi: 30% Misi dan 70% Quiz. Nilai akhir ditambah Active (maksimal 99). Sel di bawah KKM berwarna merah.</p>
+            </div>
+            <div class="toolbar-group">
+              <span id="unsavedIndicator" class="badge badge-warning hidden">Ada perubahan belum disimpan</span>
+              <button type="button" id="btnDownloadTemplateNilai" class="btn btn-secondary">
+                <svg class="icon-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 18 15 15"></polyline></svg>
+                <span>Template Nilai</span>
+              </button>
+              <button type="button" id="btnOpenImportNilaiModal" class="btn btn-secondary">
+                <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                <span>Import Nilai Excel</span>
+              </button>
+              <button type="button" id="btnSaveNilaiBatch" class="btn btn-primary">
+                <svg class="icon-svg" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                <span>Simpan Perubahan</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom: 18px;">
+            <div class="card-header" style="margin-bottom: 12px;">
+              <div>
+                <h3 id="materiConfigTitle" class="card-title">Pengaturan Nama Materi, KKM, dan Keterangan Tugas (Semester 1)</h3>
+                <p class="page-desc">Keterangan Misi dan Quiz akan tampil di Portal Publik agar siswa memahami detail tugas yang belum selesai.</p>
+              </div>
+              <button type="button" id="btnSaveConfigMateri" class="btn btn-secondary btn-sm">Simpan Pengaturan Materi</button>
+            </div>
+            <div id="materiConfigGrid" class="materi-config-grid"></div>
+          </div>
+
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <select id="nilaiKelasSelect" class="form-control" style="width: auto; min-width: 170px;">
+                  <option value="">-- Pilih Kelas --</option>
+                </select>
+                <input type="text" id="nilaiSearchInput" class="form-control" placeholder="Cari NIS atau nama..." style="width: 210px;">
+              </div>
+              <div class="toolbar-group">
+                <label class="text-secondary" style="font-size: 12.5px;" for="nilaiPageSize">Tampilkan:</label>
+                <select id="nilaiPageSize" class="form-control form-control-sm" style="width: auto;">
+                  <option value="20">20</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                  <option value="ALL">Semua</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="spreadsheet-table">
+                <thead id="nilaiTableHead"></thead>
+                <tbody id="nilaiTableBody">
+                  <tr>
+                    <td colspan="12" style="text-align: center; padding: 36px; color: var(--text-muted);">
+                      Pilih kelas terlebih dahulu untuk membuka tabel input nilai.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <div id="nilaiPageInfo">Menampilkan 0 data</div>
+              <div class="pagination-controls">
+                <button type="button" id="btnNilaiPrev" class="btn btn-secondary btn-sm">Sebelumnya</button>
+                <button type="button" id="btnNilaiNext" class="btn btn-secondary btn-sm">Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MENU 5: RANKING
+             ================================================================ -->
+        <section id="view-ranking" class="view-section hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Peringkat dan Ranking Siswa</h1>
+              <p class="page-desc">Pantau peringkat paralel satu angkatan, per kelas, atau per materi dengan sistem nilai kembar (1, 1, 3).</p>
+            </div>
+            <button type="button" id="btnExportRankingExcel" class="btn btn-secondary">
+              <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span>Ekspor Ranking (.xlsx)</span>
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <select id="rankScopeSelect" class="form-control" style="width: auto;">
+                  <option value="paralel">Paralel 1 Angkatan</option>
+                  <option value="kelas">Per Kelas</option>
+                  <option value="materi">Per Materi</option>
+                </select>
+                <select id="rankKelasSelect" class="form-control hidden" style="width: auto; min-width: 150px;"></select>
+                <select id="rankMateriSelect" class="form-control hidden" style="width: auto; min-width: 210px;"></select>
+                <input type="text" id="rankSearchInput" class="form-control" placeholder="Cari siswa..." style="width: 190px;">
+              </div>
+              <div class="toolbar-group">
+                <label class="text-secondary" style="font-size: 12.5px;" for="rankPageSize">Tampilkan:</label>
+                <select id="rankPageSize" class="form-control form-control-sm" style="width: auto;">
+                  <option value="20">20</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                  <option value="ALL">Semua</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table>
+                <thead id="rankingTableHead"></thead>
+                <tbody id="rankingTableBody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <div id="rankPageInfo">Menampilkan 0 data</div>
+              <div class="pagination-controls">
+                <button type="button" id="btnRankPrev" class="btn btn-secondary btn-sm">Sebelumnya</button>
+                <button type="button" id="btnRankNext" class="btn btn-secondary btn-sm">Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MENU 6: KONVERSI DAN KATROL NILAI
+             ================================================================ -->
+        <section id="view-konversi" class="view-section hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Konversi dan Katrol Nilai</h1>
+              <p class="page-desc">Ubah nilai huruf menjadi angka atau katrol rentang nilai menggunakan rumus kustom bergaya Excel.</p>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom: 20px;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">1. Konversi Nilai Huruf ke Angka</h3>
+                <p class="page-desc">Atur bobot angka untuk setiap huruf lalu terapkan ke kolom Misi atau Quiz tertentu.</p>
+              </div>
+              <button type="button" id="btnSaveKonversiMap" class="btn btn-secondary btn-sm">Simpan Tabel Huruf</button>
+            </div>
+
+            <div id="konversiMapGrid" class="konversi-grid"></div>
+
+            <div class="toolbar" style="margin-bottom: 0; padding-top: 12px; border-top: 1px solid var(--border-color);">
+              <div class="toolbar-group">
+                <select id="konvKelasSelect" class="form-control" style="width: auto; min-width: 150px;">
+                  <option value="ALL">Semua Kelas</option>
+                </select>
+                <select id="konvKolomSelect" class="form-control" style="width: auto; min-width: 190px;"></select>
+              </div>
+              <button type="button" id="btnApplyKonversiHuruf" class="btn btn-primary">Terapkan Konversi Huruf ke Angka</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">2. Katrol Nilai Kustom</h3>
+                <p class="page-desc">Gunakan variabel <code class="mono text-accent">Nilai</code>, <code class="mono text-accent">MinAsli</code>, <code class="mono text-accent">MaxAsli</code>, <code class="mono text-accent">MinTarget</code>, dan <code class="mono text-accent">MaxTarget</code>.</p>
+              </div>
+            </div>
+
+            <div class="grid-4" style="margin-bottom: 14px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="katrolKelasSelect">Target Kelas</label>
+                <select id="katrolKelasSelect" class="form-control">
+                  <option value="ALL">Semua Kelas</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="katrolKolomSelect">Target Kolom Nilai</label>
+                <select id="katrolKolomSelect" class="form-control"></select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="katrolMinTarget">Batas Bawah Target (MinTarget)</label>
+                <input type="number" id="katrolMinTarget" class="form-control mono" value="75" min="0" max="100">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="katrolMaxTarget">Batas Atas Target (MaxTarget)</label>
+                <input type="number" id="katrolMaxTarget" class="form-control mono" value="98" min="0" max="100">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="katrolFormulaInput">Rumus Katrol Kustom (Ekspresi Matematika / Gaya Excel)</label>
+              <input type="text" id="katrolFormulaInput" class="form-control mono" value="MinTarget + ((Nilai - MinAsli) / (MaxAsli - MinAsli)) * (MaxTarget - MinTarget)">
+            </div>
+
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <button type="button" id="btnPreviewKatrol" class="btn btn-secondary">
+                  <svg class="icon-svg" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  <span>Pratinjau Hasil Katrol</span>
+                </button>
+                <button type="button" id="btnSaveFormulaKatrol" class="btn btn-secondary">Simpan Rumus Default</button>
+              </div>
+              <button type="button" id="btnApplyKatrol" class="btn btn-primary" disabled>
+                <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Terapkan dan Simpan Nilai Katrol</span>
+              </button>
+            </div>
+
+            <div id="katrolPreviewWrapper" class="table-responsive hidden" style="max-height: 320px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>NIS</th>
+                    <th>Nama Siswa</th>
+                    <th>Kelas</th>
+                    <th>Nilai Asli</th>
+                    <th>Nilai Setelah Katrol</th>
+                    <th>Selisih</th>
+                  </tr>
+                </thead>
+                <tbody id="katrolPreviewBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MENU 7: MANAJEMEN APRESIASI
+             ================================================================ -->
+        <section id="view-apresiasi" class="view-section hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Manajemen Apresiasi dan Penghargaan</h1>
+              <p class="page-desc">Atur penghargaan siswa terbaik per materi, paralel, atau apresiasi manual untuk ditampilkan di Portal Publik.</p>
+            </div>
+            <button type="button" id="btnOpenAddAward" class="btn btn-primary">
+              <svg class="icon-svg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span>Tambah Apresiasi</span>
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nama Penghargaan</th>
+                    <th>Kategori</th>
+                    <th>Target / Penerima</th>
+                    <th>Status Publik</th>
+                    <th style="text-align: right;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="apresiasiTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MENU 8: EDIT PROFIL
+             ================================================================ -->
+        <section id="view-profil" class="view-section hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Edit Profil dan Identitas</h1>
+              <p class="page-desc">Perbarui identitas sekolah, unggah logo lembaga, nama guru mata pelajaran, serta kredensial Admin.</p>
+            </div>
+          </div>
+
+          <div class="card" style="max-width: 680px;">
+            <form id="profilForm">
+              <div class="form-group">
+                <label class="form-label" for="profNamaLembaga">Nama Lembaga / Sekolah</label>
+                <input type="text" id="profNamaLembaga" class="form-control" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="profNamaGuru">Nama Guru Mapel Informatika</label>
+                <input type="text" id="profNamaGuru" class="form-control" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Logo Lembaga / Sekolah</label>
+                <input type="hidden" id="profLogoData">
+                <div class="logo-upload-row">
+                  <div id="profLogoPreview" class="logo-preview-box">IF</div>
+                  <div style="flex: 1; min-width: 0;">
+                    <div class="toolbar-group" style="margin-bottom: 6px;">
+                      <label for="profLogoFile" class="btn btn-secondary btn-sm" style="cursor: pointer;">
+                        <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        <span>Unggah Gambar Logo</span>
+                      </label>
+                      <input type="file" id="profLogoFile" accept="image/png, image/jpeg, image/webp, image/svg+xml" class="hidden">
+                      <button type="button" id="btnRemoveLogo" class="btn btn-danger btn-sm">Hapus Logo</button>
+                    </div>
+                    <p class="page-desc" style="font-size: 11.5px;">Format PNG, JPG, atau WebP. Gambar otomatis dioptimalkan agar tetap ringan dan cepat dimuat.</p>
+                  </div>
+                </div>
+              </div>
+
+              <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 20px 0;">
+              <h4 style="font-size: 14px; margin-bottom: 12px;">Keamanan Akun Admin (Pintu Lampu Belajar)</h4>
+
+              <div class="grid-2" style="margin-bottom: 16px;">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" for="profAdminUser">Username Admin</label>
+                  <input type="text" id="profAdminUser" class="form-control" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" for="profAdminPass">Password Baru (Kosongkan jika tetap)</label>
+                  <input type="password" id="profAdminPass" class="form-control" placeholder="••••••••">
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary">
+                <svg class="icon-svg" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                <span>Simpan Perubahan Profil</span>
+              </button>
+            </form>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODALS (LOGIN ADMIN, CRUD MURID, IMPORT MURID, IMPORT NILAI, APRESIASI)
+       ====================================================================== -->
+
+  <div id="adminLoginModal" class="modal-backdrop hidden">
+    <div class="modal-box modal-box-sm">
+      <div class="modal-header">
+        <div>
+          <h3 class="card-title">Akses Panel Guru</h3>
+          <p class="page-desc">Lampu menyala. Masuk untuk mengelola INFORIA.</p>
+        </div>
+        <button type="button" class="icon-btn" id="btnCloseLoginModal" aria-label="Tutup">
+          <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <form id="adminLoginForm">
+        <div class="form-group">
+          <label class="form-label" for="adminLoginUser">Username</label>
+          <input type="text" id="adminLoginUser" class="form-control" placeholder="Masukkan username admin" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adminLoginPass">Password</label>
+          <input type="password" id="adminLoginPass" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" style="padding: 11px;">Masuk ke Panel Admin</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="muridModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="muridModalTitle" class="card-title">Tambah Data Murid</h3>
+        <button type="button" class="icon-btn" onclick="closeModal('muridModal')" aria-label="Tutup">
+          <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <form id="muridForm">
+        <input type="hidden" id="muridInputId">
+        <div class="grid-2" style="margin-bottom: 0;">
+          <div class="form-group">
+            <label class="form-label" for="muridInputNisn">NISN</label>
+            <input type="text" id="muridInputNisn" class="form-control mono" placeholder="0012345678">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="muridInputNis">NIS (Wajib dan Unik)</label>
+            <input type="text" id="muridInputNis" class="form-control mono" placeholder="2026001" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="muridInputNama">Nama Lengkap</label>
+          <input type="text" id="muridInputNama" class="form-control" required>
+        </div>
+        <div class="grid-2" style="margin-bottom: 0;">
+          <div class="form-group">
+            <label class="form-label" for="muridInputJk">Jenis Kelamin</label>
+            <select id="muridInputJk" class="form-control" required>
+              <option value="L">Laki-laki (L)</option>
+              <option value="P">Perempuan (P)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="muridInputKelas">Kelas</label>
+            <input type="text" id="muridInputKelas" class="form-control" placeholder="Contoh: X-1" required>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('muridModal')">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="importModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="card-title">Upload Data Murid (Excel)</h3>
+        <button type="button" class="icon-btn" onclick="closeModal('importModal')" aria-label="Tutup">
+          <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <p class="page-desc" style="margin-bottom: 14px;">
+        Pilih file <code class="mono">.xlsx</code>, <code class="mono">.xls</code>, atau <code class="mono">.csv</code> dengan header kolom: <strong>NISN</strong>, <strong>NIS</strong>, <strong>Nama</strong>, <strong>Jenis_Kelamin</strong> (L/P), dan <strong>Kelas</strong>.
+      </p>
+      <div class="form-group">
+        <input type="file" id="importExcelInput" class="form-control" accept=".xlsx, .xls, .csv">
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('importModal')">Batal</button>
+        <button type="button" id="btnProcessImportExcel" class="btn btn-primary">Proses Upload</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Baru: Import Nilai Excel Berbasis NIS -->
+  <div id="importNilaiModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 id="importNilaiTitle" class="card-title">Import Nilai Excel (Semester 1)</h3>
+          <p class="page-desc">Pencocokan otomatis berdasarkan <strong>NIS</strong> — urutan baris di Excel boleh berbeda.</p>
+        </div>
+        <button type="button" class="icon-btn" onclick="closeModal('importNilaiModal')" aria-label="Tutup">
+          <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <p id="importNilaiHint" class="page-desc" style="margin-bottom: 14px;">
+        Gunakan header kolom wajib <strong>NIS</strong> serta kolom nilai sesuai semester aktif (misal: <code class="mono">Misi_1</code>, <code class="mono">Quiz_1</code>, ..., <code class="mono">Active</code>). Anda juga dapat menekan tombol <strong>Template Nilai</strong> terlebih dahulu.
+      </p>
+
+      <div class="form-group">
+        <input type="file" id="importNilaiExcelInput" class="form-control" accept=".xlsx, .xls, .csv">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 6px;">
+        <label class="checkbox-row">
+          <input type="checkbox" id="importNilaiSkipEmpty" checked>
+          <span>Abaikan sel kosong di Excel (jangan timpa nilai yang sudah ada)</span>
+        </label>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('importNilaiModal')">Batal</button>
+        <button type="button" id="btnProcessImportNilai" class="btn btn-primary">Proses dan Simpan Nilai</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="awardModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="awardModalTitle" class="card-title">Tambah Apresiasi Baru</h3>
+        <button type="button" class="icon-btn" onclick="closeModal('awardModal')" aria-label="Tutup">
+          <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <form id="awardForm">
+        <input type="hidden" id="awardInputId">
+        <div class="form-group">
+          <label class="form-label" for="awardInputNama">Nama Penghargaan</label>
+          <input type="text" id="awardInputNama" class="form-control" placeholder="Contoh: Siswa Terbaik Materi Algoritma" required>
+        </div>
+        <div class="grid-2" style="margin-bottom: 0;">
+          <div class="form-group">
+            <label class="form-label" for="awardInputKategori">Kategori Pemilihan</label>
+            <select id="awardInputKategori" class="form-control">
+              <option value="Otomatis Materi">Otomatis per Materi</option>
+              <option value="Otomatis Paralel">Otomatis Paralel</option>
+              <option value="Manual">Pilihan Manual (NIS)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="awardInputStatus">Status Tampil Publik</label>
+            <select id="awardInputStatus" class="form-control">
+              <option value="Tayang">Tayang di Portal</option>
+              <option value="Sembunyi">Sembunyi (Draft)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="awardAutoFields" class="grid-2" style="margin-bottom: 0;">
+          <div class="form-group" id="awardMateriGroup">
+            <label class="form-label" for="awardInputMateri">Target Materi</label>
+            <select id="awardInputMateri" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="awardInputBatas">Batas Peringkat (Top N)</label>
+            <input type="number" id="awardInputBatas" class="form-control mono" value="1" min="1" max="10">
+          </div>
+        </div>
+
+        <div id="awardManualGroup" class="form-group hidden">
+          <label class="form-label" for="awardInputManualNis">Daftar NIS Penerima (Pisahkan dengan koma)</label>
+          <input type="text" id="awardInputManualNis" class="form-control mono" placeholder="2026001, 2026015">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('awardModal')">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Apresiasi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- JavaScript GAS -->
+  <script src="./javascript.js"></script>
 </body>
 </html>
