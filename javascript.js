@@ -1426,23 +1426,65 @@
   /* ==========================================================================
      4. PORTAL PUBLIK (TOP 10, PAPAN APRESIASI BERSIH, PANDUAN TUGAS, TABEL 1/0)
      ========================================================================== */
+  const PUBLIC_LOCAL_CACHE_KEY = 'inforia_public_cache_v1';
+
+  function applyPublicDataToUI(res) {
+    APP.publicData = res;
+    removeBrokenPublicClockBadge();
+    renderPublicBranding();
+    populatePublicClassDropdown();
+    renderPublicPortal();
+  }
+
   async function loadPublicPortal(silent = false) {
-    if (!silent) showLoading('Memuat Portal INFORIA...');
+    let renderedFromCache = false;
+
+    if (!silent) {
+      try {
+        const cachedRaw = localStorage.getItem(PUBLIC_LOCAL_CACHE_KEY);
+        if (cachedRaw) {
+          const cachedObj = JSON.parse(cachedRaw);
+          if (cachedObj && cachedObj.success) {
+            applyPublicDataToUI(cachedObj);
+            renderedFromCache = true;
+          }
+        }
+      } catch (e) {
+        // Abaikan jika cache lokal rusak
+      }
+    }
+
+    const needOverlay = !silent && !renderedFromCache;
+    if (needOverlay) showLoading('Memuat Portal INFORIA...');
+
     try {
       const res = await callServer('getPublicData');
       if (!res || !res.success) {
-        showToast(res ? res.message : 'Gagal memuat data portal.', true);
+        if (!renderedFromCache) {
+          showToast(res ? res.message : 'Gagal memuat data portal.', true);
+        }
         return;
       }
-      APP.publicData = res;
-      removeBrokenPublicClockBadge();
-      renderPublicBranding();
-      populatePublicClassDropdown();
-      renderPublicPortal();
+
+      const freshStr = JSON.stringify(res);
+      let prevStr = '';
+      try {
+        prevStr = localStorage.getItem(PUBLIC_LOCAL_CACHE_KEY) || '';
+      } catch (e) {}
+
+      if (!renderedFromCache || freshStr !== prevStr) {
+        applyPublicDataToUI(res);
+      }
+
+      try {
+        localStorage.setItem(PUBLIC_LOCAL_CACHE_KEY, freshStr);
+      } catch (e) {}
     } catch (err) {
-      showToast('Kesalahan memuat portal: ' + err.message, true);
+      if (!renderedFromCache) {
+        showToast('Kesalahan memuat portal: ' + err.message, true);
+      }
     } finally {
-      if (!silent) hideLoading();
+      if (needOverlay) hideLoading();
     }
   }
 
